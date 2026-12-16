@@ -1,24 +1,20 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-// Bank account texts owner at 2 a.m. after impulse buy, under 180 chars, account voice.
-const ENTRY = [
-  "It's me, your account. At 2:07 a.m. you bought a $189 'emergency' replica sword. Rent is now a side quest."
-].join("\n");
-const MAX_CHARS = 179;
-const REQUIRED = ["account", "2:07"];
-
-function validate(text: string): string {
-  const chars = [...text].length;
-  if (chars < 1 || chars > MAX_CHARS) throw new Error(`entry must be 1-${MAX_CHARS} chars, got ${chars}`);
-  for (const needed of REQUIRED)
-    if (!text.toLowerCase().includes(needed.toLowerCase()))
-      throw new Error(`entry is missing: ${needed}`);
-  return text;
+// Finisher revision: account-voice 2 a.m. bank text, kept under the cap.
+const parts: string[] = [
+  "It's me, your account. At 2:07 a.m. you bought a $189 'emergency' replica sword. Rent is now a side quest.",
+];
+const text = parts.join("\n");
+const limit = 179;
+if ([...text].length > limit) {
+  throw new Error("bank text runs long: " + [...text].length + " > " + limit);
 }
-
-const entry = validate(ENTRY);
-const outputDir = process.env.OUTPUT_DIR ?? "/output";
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), entry + "\n", "utf8");
-console.log(entry);
+for (const must of ["account", "2:07"]) {
+  if (!text.includes(must)) throw new Error("missing required beat: " + must);
+}
+if (text.trim() !== text) throw new Error("bank text has stray padding");
+const dest = process.env.OUTPUT_DIR ?? "/output";
+fs.mkdirSync(dest, { recursive: true });
+fs.writeFileSync(path.join(dest, "entry.txt"), text + "\n", "utf8");
+console.log(text);
